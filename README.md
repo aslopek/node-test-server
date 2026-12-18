@@ -16,7 +16,8 @@ with large dependency trees.
 
 🛡️ Supports TLS / HTTPS
 
-✅ Thoroughly tested with unit and integration tests. On all Node versions that did not reach EOL.
+✅ Thoroughly tested with unit and integration tests on all supported Node versions. See
+[Supported Node.js versions](#supported-nodejs-versions).
 
 🕹️ Control the server programmatically from your TypeScript or JavaScript code. Or control it via its HTTP management
 API from any other code base.
@@ -24,7 +25,26 @@ API from any other code base.
 🧩 OpenAPI 3 specification of node-test-server's HTTP management API for your convenience. Generate client-side code to
 integrate seamlessly into your tests.
 
+## Supported Node.js versions
+
+node-test-server supports every Node.js release line that has not reached its
+[end-of-life](https://nodejs.org/en/about/previous-releases), starting at the minimum version declared in the `engines`
+field of `package.json`. Every change is tested against that exact minimum version and the latest release of every other release line that
+has not reached its end-of-life.
+
+Support for a Node.js release line that has reached its end-of-life may be dropped in any minor release. This is not
+considered a breaking change and does not result in a new major version. Releases that have already been published keep
+working on the Node.js versions they were tested with.
+
+LTS versions will be dropped earliest one year after their EOL has been reached. Non-LTS versions may be dropped any time after their EOL
+date.
+
 ## Change Log
+
+### Unreleased
+
+- Drop support for node 19, which reached its end-of-life in June 2023. Minimum supported node version is now 22.0.0.
+  See [Supported Node.js versions](#supported-nodejs-versions).
 
 ### 2.0.0
 
