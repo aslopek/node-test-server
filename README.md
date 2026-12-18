@@ -192,3 +192,11 @@ NODE_TLS_REJECT_UNAUTHORIZED=0 npm test # accept self-signed certificates for HT
 # test the openapi file by generating client-side code from it
 npm run test:api
 ```
+
+### Why there are two TypeScript versions
+
+`npm run build` compiles with TypeScript 7, installed under the alias `@typescript/native`. The tests still run on
+TypeScript 6, which `typescript` is aliased to (`@typescript/typescript6`), because ts-jest requires the JavaScript
+compiler API that TypeScript 7 no longer provides. This is temporary: once ts-jest supports TypeScript 7
+([ts-jest#5366](https://github.com/kulshekhar/ts-jest/issues/5366)), drop the alias and depend on `typescript@7`
+directly.

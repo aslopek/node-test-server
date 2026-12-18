@@ -18,7 +18,7 @@
     "src/main/**/*.ts"
   ],
   "exclude": [
-    "jest.config.ts",
+    "jest.config.mjs",
     "*.test.ts",
     "*.unit-test.ts",
     "*.integration-test.ts"

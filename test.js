@@ -22,4 +22,5 @@ childProcess.on('exit', (code) => {
         console.log(output);
     }
     console.log(`Test command finished with code ${code} using node.js v${process.versions.node}`);
+    process.exit(code ?? 1);
 });

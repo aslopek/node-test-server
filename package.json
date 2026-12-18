@@ -18,9 +18,9 @@
     "node": ">=19.8.1"
   },
   "scripts": {
-    "build": "npm run clean && npx tsc",
-    "clean": "npx rimraf dist",
-    "init:tls": "npx rimraf tls && npx mkdirp tls && openssl req -newkey rsa:4096 -new -nodes -x509 -days 3650 -keyout tls/key.pem -out tls/cert.pem",
+    "build": "npm run clean && node node_modules/@typescript/native/lib/tsc.js",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "init:tls": "node -e \"const fs = require('fs'); fs.rmSync('tls', { recursive: true, force: true }); fs.mkdirSync('tls')\" && openssl req -newkey rsa:4096 -new -nodes -x509 -days 3650 -subj /CN=localhost -keyout tls/key.pem -out tls/cert.pem",
     "test": "npx jest",
     "test:api": "npx @openapitools/openapi-generator-cli validate -i node-test-server-api.yaml"
   },
@@ -37,12 +37,12 @@
     "@openapitools/openapi-generator-cli": "^2.40.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.2.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "jest": "^30.4.2",
     "mkdirp": "^3.0.1",
     "rimraf": "^6.0.1",
     "ts-jest": "^29.4.12",
-    "ts-node": "^10.9.1",
-    "typescript": "^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "keywords": [
     "api",

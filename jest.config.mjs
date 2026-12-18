@@ -1,6 +1,5 @@
-import type { Config } from '@jest/types';
-
-const config: Config.InitialOptions = {
+/** @type {import('jest').Config} */
+export default {
   verbose: true,
   maxWorkers: 1,
   testMatch: [
@@ -12,5 +11,3 @@ const config: Config.InitialOptions = {
     '^.+\\.tsx?$': 'ts-jest',
   },
 };
-
-export default config;
