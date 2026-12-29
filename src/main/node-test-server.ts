@@ -255,7 +255,12 @@ export class NodeTestServer {
     }
 
     if (typeof mockResponse === 'function') {
-      await mockResponse(req, res, requestBody);
+      try {
+        await mockResponse(req, res, requestBody);
+      } catch (error: unknown) {
+        console.error('node-test-server: dynamic mock response for %s %s failed', method, path, error);
+        failResponse(res);
+      }
     } else {
       res.writeHead(mockResponse.status, { ...mockResponse.headers });
       await new Promise<void>(resolve => {
@@ -270,4 +275,20 @@ export class NodeTestServer {
       });
     }
   }
+}
+
+function failResponse(res: ServerResponse): void {
+  if (res.writableEnded) {
+    return;
+  }
+
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
+
+  // headers that were set before the failure describe another response, e.g. a Content-Length that doesn't match the empty body
+  res.getHeaderNames().forEach((name: string): void => res.removeHeader(name));
+  res.writeHead(500, 'Internal Server Error');
+  res.end();
 }

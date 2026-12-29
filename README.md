@@ -45,6 +45,8 @@ date.
 
 - Drop support for node 19, which reached its end-of-life in June 2023. Minimum supported node version is now 22.0.0.
   See [Supported Node.js versions](#supported-nodejs-versions).
+- Fix: a dynamic mock response that throws or returns a promise that rejects no longer terminates the process running the
+  server.
 
 ### 2.0.0
 
