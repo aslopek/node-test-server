@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { MAX_REQUEST_BODY_SIZE_BYTES, NodeTestServer } from '../main';
+import { IncomingMessage, ServerResponse } from 'http';
+import { Socket } from 'net';
+import { DynamicMockResponse, MAX_REQUEST_BODY_SIZE_BYTES, NodeTestServer } from '../main';
 import { postRequest, wait } from './test-utils';
 
 const host = 'http://localhost:8099';
@@ -42,6 +44,116 @@ describe('node-test-server hardening integration test', () => {
       const heartbeat = await fetch(`${host}/_/heartbeat`);
       expect(heartbeat.status).toBe(200);
     }, 30000);
+  });
+
+  describe('failing dynamic mock responses', (): void => {
+    let consoleErrorSpy: jest.SpiedFunction<typeof console.error>;
+
+    function prepareMockResponse(mockResponse: DynamicMockResponse): void {
+      subject['mockResponses'] = {
+        '/resources': {
+          'GET': {
+            mode: 'REPEAT',
+            nextResponseIndex: 0,
+            mockResponses: [mockResponse]
+          }
+        }
+      };
+    }
+
+    beforeEach((): void => {
+      consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation((): void => undefined);
+      prepareMockResponse((): void => {
+        throw new Error('mock response failed');
+      });
+    });
+
+    afterEach((): void => {
+      consoleErrorSpy.mockRestore();
+    });
+
+    it('responds with 500 to a mock response that throws before it writes the head', async (): Promise<void> => {
+      const response: Response = await fetch(`${host}/resources`);
+
+      expect(response.status).toBe(500);
+      expect(response.statusText).toBe('Internal Server Error');
+      expect(await response.text()).toBe('');
+    });
+
+    it('responds with 500 to a mock response that rejects before it writes the head', async (): Promise<void> => {
+      prepareMockResponse((): Promise<void> => Promise.reject(new Error('mock response failed')));
+
+      const response: Response = await fetch(`${host}/resources`);
+
+      expect(response.status).toBe(500);
+      expect(response.statusText).toBe('Internal Server Error');
+      expect(await response.text()).toBe('');
+    });
+
+    it('drops the status message and the headers that were set before the failure', async (): Promise<void> => {
+      prepareMockResponse((_req: IncomingMessage, res: ServerResponse): void => {
+        res.statusMessage = 'Created';
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Length', 13);
+        throw new Error('mock response failed');
+      });
+
+      const response: Response = await fetch(`${host}/resources`);
+
+      expect(response.status).toBe(500);
+      expect(response.statusText).toBe('Internal Server Error');
+      expect(response.headers.get('Content-Type')).toBeNull();
+      expect(await response.text()).toBe('');
+    });
+
+    it('closes the connection if the failure happens after the head was written', async (): Promise<void> => {
+      prepareMockResponse((_req: IncomingMessage, res: ServerResponse): void => {
+        res.writeHead(200);
+        throw new Error('mock response failed');
+      });
+
+      await expect(fetch(`${host}/resources`)).rejects.toMatchObject({
+        cause: {
+          code: 'UND_ERR_SOCKET'
+        }
+      });
+    });
+
+    it('closes the connection if the failure happens after a part of the body was sent', async (): Promise<void> => {
+      prepareMockResponse(async (_req: IncomingMessage, res: ServerResponse): Promise<void> => {
+        res.writeHead(200);
+        await new Promise<void>((resolve: () => void): void => {
+          res.write('partial', (): void => resolve());
+        });
+        throw new Error('mock response failed');
+      });
+
+      const response: Response = await fetch(`${host}/resources`);
+
+      expect(response.status).toBe(200);
+      await expect(response.text()).rejects.toMatchObject({
+        cause: {
+          code: 'UND_ERR_SOCKET'
+        }
+      });
+    });
+
+    it('completes the response and keeps the connection open if the failure happens after the end', async (): Promise<void> => {
+      let socket: Socket | undefined;
+      prepareMockResponse((req: IncomingMessage, res: ServerResponse): void => {
+        socket = req.socket;
+        res.writeHead(200);
+        res.end('complete');
+        throw new Error('mock response failed');
+      });
+
+      const response: Response = await fetch(`${host}/resources`);
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe('complete');
+      expect(socket).toBeDefined();
+      expect(socket?.destroyed).toBe(false);
+    });
   });
 
   describe('POST /_/mock-responses validation', () => {
